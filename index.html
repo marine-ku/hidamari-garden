@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ひだまりの庭</title>
+<meta name="theme-color" content="#86c56f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ひだまりの庭">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="claude:search" content="小さな庭で花を育てる、のんびりした放置ゲームです。種をまいて水をやり、咲いた花を摘んで花びらを集め、隣り合う花から新しい品種を見つけて図鑑を埋めていきます。実際の時刻で昼と夜が変わり、夜にだけ咲く花や、咲いた花に遊びに来る生き物がいます。スマホの縦画面向けの、やさしい色の箱庭育成ゲームです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{
+  --sky1:#9fd8ff;--sky2:#fff1cf;--hill1:#9bd17f;--hill2:#7cbf68;--grass:#86c56f;--grass2:#79b964;
+  --soil:#a0704a;--soil2:#8a5d3b;--bg:#fff8ea;--card:#fffdf6;--ink:#3d3029;--sub:#7a6556;--line:#eadcc4;
+  --accent:#ff7a59;--accent-ink:#fff;--leaf:#4f9a45;--gold:#f2b632;
+  color-scheme:light;
+}
+html.night{
+  --sky1:#141a45;--sky2:#3a3d7c;--hill1:#2b4d4a;--hill2:#22403c;--grass:#2f5846;--grass2:#294f3f;
+  --soil:#5a4232;--soil2:#4a3628;--bg:#191e3a;--card:#232a4e;--ink:#f4efe4;--sub:#b5b2c8;--line:#363f6a;
+  --accent:#ff9a7a;--leaf:#3f7d48;
+  color-scheme:dark;
+}
+html.dusk{--sky1:#f7a77b;--sky2:#ffe0b0}
+html.dawn{--sky1:#b8c6ff;--sky2:#ffd9c2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .8s}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--bg)}
+.top h1{font-size:20px;font-weight:900;margin:0;margin-inline-end:auto;letter-spacing:.02em}
+.pill{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:var(--card);border:2px solid var(--line);font-weight:700;font-size:15px;white-space:nowrap}
+.petals svg{width:16px;height:16px;fill:#f48fb1}
+.petals b{font-variant-numeric:tabular-nums}
+
+/* 空と丘 */
+.scene{position:relative;height:clamp(96px,17vh,150px);background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden;transition:background 1s}
+.orb{position:absolute;width:44px;height:44px;border-radius:50%;background:#ffd84a;box-shadow:0 0 0 10px #ffe58a66,0 0 40px #ffd84a;transform:translate(-50%,-50%)}
+html.night .orb{background:#fdf6d8;box-shadow:inset -10px -4px 0 #e5dcb0,0 0 30px #fdf6d888}
+.stars{position:absolute;inset:0;opacity:0;transition:opacity 1s;background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 45%,#fff,transparent),radial-gradient(1.5px 1.5px at 52% 15%,#fff,transparent),radial-gradient(1px 1px at 70% 35%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 22%,#fff,transparent),radial-gradient(1px 1px at 42% 30%,#fff,transparent),radial-gradient(1px 1px at 8% 50%,#fff,transparent),radial-gradient(1px 1px at 94% 48%,#fff,transparent)}
+html.night .stars{opacity:1}
+.cloud{position:absolute;height:18px;width:70px;border-radius:20px;background:#fff;opacity:.85;animation:drift 70s linear infinite}
+.cloud::before{content:"";position:absolute;width:34px;height:28px;border-radius:50%;background:inherit;left:12px;top:-12px}
+.cloud.c1{top:22%;left:-80px}
+.cloud.c2{top:44%;left:-80px;transform:scale(.7);animation-duration:95s;animation-delay:-40s}
+html.night .cloud{opacity:.12}
+@keyframes drift{to{left:110%}}
+.hills{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:56%}
+.hills .h1{fill:var(--hill1)}.hills .h2{fill:var(--grass)}
+
+/* 庭 */
+.garden{position:relative;background:var(--grass);background-image:radial-gradient(var(--grass2) 1.5px,transparent 2px);background-size:18px 18px;padding:14px 14px 18px;transition:background-color 1s}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.plot{position:relative;aspect-ratio:1;border:0;border-radius:18px;padding:0;background:var(--soil);box-shadow:inset 0 -6px 0 var(--soil2),0 2px 0 #0002;overflow:hidden;touch-action:manipulation}
+.plot::after{content:"";position:absolute;left:12%;right:12%;bottom:22%;height:3px;border-radius:3px;background:var(--soil2);opacity:.6;box-shadow:0 -12px 0 var(--soil2)}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.plot .tm{position:absolute;left:0;right:0;bottom:5px;z-index:2;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #0008;text-align:center}
+.plot .drop{position:absolute;top:6px;right:6px;z-index:2;width:22px;height:22px;border-radius:50%;background:#e9f6ff;display:grid;place-items:center;box-shadow:0 1px 3px #0003}
+.plot .drop::before{content:"";width:9px;height:9px;background:#4aa3e8;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.plot .pair{position:absolute;top:5px;left:8px;z-index:2;color:#fff7b0;font-size:16px;text-shadow:0 0 6px #ffcf33;animation:twinkle 1.6s ease-in-out infinite}
+.plot.empty{background:var(--soil)}
+.plot.empty .plus{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:700;color:#ffffff55}
+.plot.locked{background:#0000;box-shadow:inset 0 0 0 2px #ffffff55;cursor:default}
+.plot.locked::after{display:none}
+.plot.locked:not(.next){opacity:.45}
+.plot.locked.next{cursor:pointer;background:#ffffff22}
+.plot.locked span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:12px;font-weight:700;color:#fff;padding:6px;text-shadow:0 1px 2px #0006}
+.plot.dig{box-shadow:inset 0 0 0 3px #ffefc2,inset 0 -6px 0 var(--soil2)}
+.plot.pop{animation:pop .35s ease-out}
+@keyframes pop{40%{transform:scale(.93)}}
+@keyframes twinkle{50%{opacity:.4;transform:scale(.8)}}
+
+.sway{transform-box:view-box;transform-origin:50px 88px;animation:sway 4.5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.glow{filter:drop-shadow(0 0 5px #fff8) drop-shadow(0 0 10px #cfe0ff)}
+
+.vis{position:absolute;inset:0;pointer-events:none;z-index:3}
+.visitor{position:absolute;pointer-events:auto;border:0;background:none;padding:6px;font-size:34px;line-height:1;transform:translate(-50%,-50%);animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 2px 2px #0003)}
+.visitor.hotaru{width:44px;height:44px}
+.visitor.hotaru::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#f6ff9c;box-shadow:0 0 12px 6px #e9ff6a99;animation:blink 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,calc(-50% - 7px))}}
+@keyframes blink{50%{opacity:.35}}
+
+.float{position:absolute;z-index:4;pointer-events:none;font-weight:900;font-size:18px;color:#fff;text-shadow:0 1px 3px #0009;transform:translate(-50%,-50%);animation:up 1.1s ease-out forwards}
+@keyframes up{to{transform:translate(-50%,-160%);opacity:0}}
+.splash{position:absolute;z-index:4;pointer-events:none;width:12px;height:12px;border-radius:50%;background:#7cc7ff;transform:translate(-50%,-50%);animation:spl .6s ease-out forwards}
+@keyframes spl{to{transform:translate(-50%,-50%) scale(5);opacity:0}}
+
+.tools{display:flex;gap:10px;padding:12px 14px 0;flex-wrap:wrap}
+.tools button{min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.tools button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.hint{margin:10px 16px 4px;color:var(--sub);font-size:14px}
+
+/* 下のタブ */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line)}
+.tabs button{flex:1;max-width:160px;min-height:48px;border:0;border-radius:14px;background:none;font-weight:700;font-size:16px;color:var(--sub)}
+.tabs button[aria-current=page]{background:var(--accent);color:var(--accent-ink)}
+
+/* おみせ・ずかん */
+.panel{padding:6px 14px 20px}
+.panel h2{font-size:22px;font-weight:900;margin:14px 2px 4px}
+.panel .lead,.card .lead{margin:0 2px 12px;color:var(--sub);font-size:14px}
+.list{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:2px solid var(--line)}
+.row .ic{flex:none;width:52px;height:52px;border-radius:14px;background:var(--grass);display:grid;place-items:center;font-size:30px;overflow:hidden}
+.row .ic svg{width:100%;height:100%}
+.row .tx{flex:1}
+.row .tx b{display:block;font-size:16px}
+.row .tx small{display:block;color:var(--sub);font-size:13px;line-height:1.4}
+.buy{flex:none;min-width:84px;min-height:44px;padding:6px 10px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;line-height:1.2}
+.buy:disabled{background:var(--line);color:var(--sub);cursor:default}
+.lv{display:inline-flex;gap:3px;margin-inline-start:6px;vertical-align:middle}
+.lv i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.lv i.on{background:var(--gold)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:9px;background:#3d3f9e;color:#fff;margin-inline-start:6px;vertical-align:2px}
+.seg{display:flex;gap:6px;margin:12px 0}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.book{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.entry{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:16px;background:var(--card);border:2px solid var(--line);text-align:center}
+.entry .pic{width:100%;aspect-ratio:1;border-radius:12px;background:var(--grass);display:grid;place-items:center;font-size:40px;overflow:hidden}
+.entry .pic svg{width:100%;height:100%}
+.entry.unk .pic{background:var(--line)}
+.entry b{font-size:13px;line-height:1.3}
+.entry small{font-size:12px;color:var(--sub)}
+.stars-t{color:var(--gold);font-size:12px;letter-spacing:1px}
+.progress{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:4px 2px 0}
+.progress i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{padding:12px;border-radius:16px;background:var(--card);border:2px solid var(--line)}
+.stat b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+.stat small{color:var(--sub);font-size:13px}
+.danger{margin-top:20px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--sub);font-weight:700}
+
+/* シート（下から出る窓） */
+.sheet{position:fixed;inset:0;z-index:20;background:#0006;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.card{width:100%;max-width:520px;max-height:82vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.card h3{font-size:20px;font-weight:900;margin:0 0 6px}
+.card p{margin:6px 0}
+.card .big{width:150px;height:150px;margin:4px auto;display:block}
+.card .center{text-align:center}
+.card .acts{display:flex;gap:10px;margin-top:16px}
+.card .acts button{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.card .acts button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card ul{margin:8px 0;padding-inline-start:20px}
+.pick{display:grid;gap:8px;margin-top:8px}
+.pick button{display:flex;align-items:center;gap:10px;text-align:start;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:var(--card);min-height:56px}
+.pick button:disabled{opacity:.45;cursor:default}
+.pick .ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--grass);overflow:hidden}
+.pick .ic svg{width:100%;height:100%}
+.pick .tx{flex:1}
+.pick .tx b{display:block;font-size:15px}
+.pick .tx small{color:var(--sub);font-size:12px}
+.pick .own{font-weight:700;font-size:13px;white-space:nowrap}
+
+.toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));z-index:30;transform:translateX(-50%);max-width:calc(100% - 32px);padding:10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;box-shadow:0 4px 14px #0003;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1>ひだまりの庭</h1>
+    <div class="pill" id="clock" aria-label="いまの時刻"></div>
+    <div class="pill petals" aria-label="花びら"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 6 15 13 10 18 5 13 5 6 10 2Z"/></svg><b id="petals">0</b></div>
+  </header>
+
+  <main class="view" id="view-garden">
+    <div class="scene" id="scene" aria-hidden="true">
+      <div class="orb" id="orb"></div>
+      <div class="stars"></div>
+      <div class="cloud c1"></div><div class="cloud c2"></div>
+      <svg class="hills" viewBox="0 0 400 80" preserveAspectRatio="none"><path class="h1" d="M0 50 Q80 10 170 42 T400 30 V80 H0Z"/><path class="h2" d="M0 66 Q120 36 230 60 T400 54 V80 H0Z"/></svg>
+    </div>
+    <div class="garden" id="garden">
+      <div class="grid" id="grid"></div>
+      <div class="vis" id="vis"></div>
+    </div>
+    <div class="tools">
+      <button type="button" id="shovel" aria-pressed="false">シャベル</button>
+      <button type="button" id="gnome" hidden></button>
+    </div>
+    <p class="hint" id="hint"></p>
+  </main>
+
+  <section class="view panel" id="view-shop" hidden></section>
+  <section class="view panel" id="view-book" hidden></section>
+
+  <nav class="tabs">
+    <button type="button" data-v="garden" aria-current="page">庭</button>
+    <button type="button" data-v="shop">おみせ</button>
+    <button type="button" data-v="book">ずかん</button>
+  </nav>
+</div>
+<div class="sheet" id="sheet" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ひだまりの庭 — データ（花・生き物・道具。名前はすべて架空） */
+(function (root) {
+  'use strict';
+
+  // shape: round / pointed / heart / thin / cup / star
+  // time: 咲くまでの秒数、value: 摘んだときの花びら、price: 種の値段（交配種は見つけた後に買える）
+  // night: 夜にしか咲かない（つぼみのまま夜を待つ）
+  const FLOWERS = [
+    { id: 'beni', name: 'べにぽぽ', tier: 1, tags: ['red'], petal: '#e8505b', center: '#ffd36e', n: 5, shape: 'round', time: 50, value: 8, price: 4,
+      desc: 'まるい花びらの、いちばん身近な赤い花。' },
+    { id: 'kii', name: 'きいろひなた', tier: 1, tags: ['honey'], petal: '#ffc93c', center: '#c2702e', n: 8, shape: 'thin', time: 70, value: 11, price: 5,
+      desc: 'お日さまのほうを向いて咲く。みつばちの好物。' },
+    { id: 'ao', name: 'あおしずく', tier: 1, tags: ['blue'], petal: '#4f8fe6', center: '#fff3c4', n: 5, shape: 'pointed', time: 90, value: 14, price: 7,
+      desc: '朝つゆを集めたような、すずしい青。' },
+    { id: 'shiro', name: 'しろわた', tier: 1, tags: ['white'], petal: '#fbf8f1', center: '#f2c14e', n: 6, shape: 'round', time: 110, value: 17, price: 8,
+      desc: 'ふわふわした白い花。どの花とも仲がいい。' },
+
+    { id: 'daidai', name: 'だいだいほのか', tier: 2, tags: ['honey'], petal: '#f88c3a', center: '#8a3b12', n: 6, shape: 'pointed', time: 720, value: 138, price: 69, parents: ['beni', 'kii'],
+      desc: '赤と黄色のあいだに生まれた、あたたかい橙。' },
+    { id: 'murasaki', name: 'むらさきゆめ', tier: 2, tags: [], petal: '#9a5fd0', center: '#f7e26b', n: 5, shape: 'heart', time: 840, value: 156, price: 78, parents: ['beni', 'ao'],
+      desc: '眠る前の空の色。少しだけ甘い香り。' },
+    { id: 'momo', name: 'ももいろはるか', tier: 2, tags: ['red'], petal: '#f59fb8', center: '#fff0a8', n: 5, shape: 'heart', time: 780, value: 147, price: 72, parents: ['beni', 'shiro'],
+      desc: 'やさしい桃色。てんとうむしがよく休んでいく。' },
+    { id: 'wakaba', name: 'わかばそよぎ', tier: 2, tags: ['green'], petal: '#9ed36a', center: '#f5f0b0', n: 7, shape: 'thin', time: 900, value: 168, price: 84, parents: ['kii', 'ao'],
+      desc: '葉っぱのような黄緑の花。うさぎが匂いをかぎに来る。' },
+    { id: 'tamago', name: 'たまごかすみ', tier: 2, tags: ['honey'], petal: '#fff1b8', center: '#f3a63b', n: 10, shape: 'thin', time: 960, value: 174, price: 87, parents: ['kii', 'shiro'],
+      desc: 'クリーム色の小花。光が当たるとかすんで見える。' },
+    { id: 'sora', name: 'そらいろりん', tier: 2, tags: ['blue'], petal: '#9fd3f5', center: '#ffffff', n: 6, shape: 'pointed', time: 1020, value: 186, price: 93, parents: ['ao', 'shiro'],
+      desc: '晴れた日の空をそのまま映した花。' },
+
+    { id: 'yuyake', name: 'ゆうやけ草', tier: 3, tags: ['red'], petal: '#f4725f', center: '#ffd27a', n: 12, shape: 'thin', time: 3600, value: 1040, price: 520, parents: ['daidai', 'momo'],
+      desc: '夕焼けを閉じこめた、花びらの多い花。' },
+    { id: 'yozora', name: 'よぞらの鐘', tier: 3, tags: ['blue'], petal: '#3d3f9e', center: '#c9d4ff', n: 3, shape: 'cup', time: 4320, value: 1200, price: 600, night: true, parents: ['murasaki', 'ao'],
+      desc: '夜にだけ口をひらく、鐘のかたちの花。' },
+    { id: 'mizube', name: 'みずべの羽', tier: 3, tags: ['green'], petal: '#3fbfa8', center: '#e9fff7', n: 6, shape: 'pointed', time: 4800, value: 1320, price: 660, parents: ['wakaba', 'sora'],
+      desc: '水辺の鳥の羽のような、すきとおった碧。' },
+    { id: 'wataame', name: 'わたあめ花', tier: 3, tags: ['red'], petal: '#ffc8e1', center: '#fff7d6', n: 14, shape: 'round', time: 5040, value: 1400, price: 700, parents: ['tamago', 'momo'],
+      desc: 'ふんわり甘そうな、もこもこの花。' },
+    { id: 'kohaku', name: 'こはくの灯', tier: 3, tags: ['honey'], petal: '#e3a13a', center: '#6b3a1a', n: 8, shape: 'pointed', time: 5520, value: 1520, price: 760, parents: ['murasaki', 'daidai'],
+      desc: '琥珀色にほんのり光る。夕方によく似合う。' },
+    { id: 'yukiakari', name: 'ゆきあかり', tier: 3, tags: ['white'], petal: '#eef6ff', center: '#a9d2ff', n: 6, shape: 'star', time: 6000, value: 1600, price: 800, night: true, parents: ['sora', 'shiro'],
+      desc: '雪明かりのように、夜の庭をほの白く照らす。' },
+
+    { id: 'hidamari', name: '陽だまりの冠', tier: 4, tags: ['honey'], petal: '#ffcf33', center: '#e0761f', n: 16, shape: 'thin', time: 15000, value: 6500, price: 3250, parents: ['yuyake', 'kohaku'],
+      desc: 'この庭の名前のもとになった、金色の大輪。' },
+    { id: 'tsukikage', name: '月影のしずく', tier: 4, tags: ['white'], petal: '#c8d3ea', center: '#ffffff', n: 5, shape: 'cup', time: 18000, value: 7750, price: 3875, night: true, parents: ['yozora', 'yukiakari'],
+      desc: '月の光がしずくになって咲いたといわれる花。' },
+    { id: 'nijikazari', name: 'にじかざり', tier: 4, tags: ['green', 'red'], petal: 'rainbow', center: '#ffffff', n: 7, shape: 'round', time: 21000, value: 9000, price: 4500, parents: ['mizube', 'wataame'],
+      desc: '花びら一枚ずつ色がちがう、雨上がりの花。' },
+
+    { id: 'hoshifuru', name: 'ほしふる花', tier: 5, tags: ['white', 'honey'], petal: '#fff4c2', center: '#ffb938', n: 5, shape: 'star', time: 27000, value: 21000, price: 10500, night: true, parents: ['hidamari', 'tsukikage'],
+      desc: '流れ星の夜にだけ咲くという、まぼろしの花。' }
+  ];
+
+  // when(条件) はエンジンが庭のようすを見て判定する
+  const VISITORS = [
+    { id: 'chou', name: 'ちょうちょ', icon: '🦋', weight: 10, gift: 5, when: { day: true, blooms: 2 }, desc: '花が2輪以上咲いた昼にやって来る。' },
+    { id: 'hachi', name: 'みつばち', icon: '🐝', weight: 8, gift: 6, when: { day: true, tag: 'honey' }, desc: '黄色や橙の花が咲いていると来る。' },
+    { id: 'tento', name: 'てんとうむし', icon: '🐞', weight: 8, gift: 6, when: { tag: 'red' }, desc: '赤や桃色の花が好き。' },
+    { id: 'kotori', name: 'ことり', icon: '🐦', weight: 6, gift: 12, when: { day: true, tier: 2 }, desc: '少しめずらしい花（★2以上）が咲いた昼に。' },
+    { id: 'neko', name: 'ねこ', icon: '🐈', weight: 5, gift: 15, when: { planted: 6 }, desc: '6か所以上に何か植わっていると、日なたぼっこに来る。' },
+    { id: 'usagi', name: 'うさぎ', icon: '🐇', weight: 5, gift: 20, when: { tag: 'green' }, desc: '緑の花の匂いにつられてやって来る。' },
+    { id: 'harinezumi', name: 'ハリネズミ', icon: '🦔', weight: 4, gift: 40, when: { tier: 3 }, desc: '★3以上の花が咲いていると、こっそり来る。' },
+    { id: 'hotaru', name: 'ほたる', icon: '', weight: 8, gift: 10, when: { night: true, blooms: 1 }, desc: '夜、花が咲いている庭をふわりと飛ぶ。' },
+    { id: 'fukurou', name: 'ふくろう', icon: '🦉', weight: 4, gift: 60, when: { night: true, nightBloom: true }, desc: '夜に咲く花が咲いた夜に、そっと見に来る。' },
+    { id: 'shika', name: 'しか', icon: '🦌', weight: 3, gift: 150, when: { tier: 4 }, desc: '★4以上の花が咲くと、森から顔を出す。' }
+  ];
+
+  // 道具。costs の長さが最大レベル
+  const UPGRADES = [
+    { id: 'plots', name: '庭を広げる', costs: [40, 150, 500, 1500, 4000, 10000, 25000, 60000],
+      effect: function (lv) { return '区画 ' + (4 + lv) + ' / 12'; }, desc: '植えられる場所がひとつ増える。' },
+    { id: 'soil', name: 'ふかふかの土', costs: [60, 400, 2000, 8000, 30000],
+      effect: function (lv) { return '育つ速さ +' + (lv * 12) + '%'; }, desc: 'すべての花が少し早く育つ。' },
+    { id: 'can', name: 'じょうろ', costs: [80, 600, 3000, 12000],
+      effect: function (lv) { return '水やり1回で ' + Math.round(WATER[lv] * 100) + '% 早まる'; }, desc: '水やりの効き目が上がる。水やりは育ちの段階ごとに1回。' },
+    { id: 'gnome', name: '庭の小人', costs: [200, 1500, 8000, 30000],
+      effect: function (lv) { return lv ? GNOME[lv] + '秒ごとに1輪摘んで、まき直す' : 'まだいない'; }, desc: '咲いた花を摘んで、同じ種をまき直してくれる。留守の間も働く。' },
+    { id: 'bench', name: 'ベンチ', costs: [150, 1200, 6000],
+      effect: function (lv) { return '生き物が来る間隔 約' + VISIT[lv] + '秒'; }, desc: '生き物たちが立ち寄りやすくなる。' },
+    { id: 'wisdom', name: '交配の手帳', costs: [500, 3000, 12000, 40000],
+      effect: function (lv) { return '新しい種が取れる確率 +' + (lv * 5) + '%'; }, desc: '隣り合った花から種が取れやすくなる。' }
+  ];
+  const WATER = [0.12, 0.15, 0.18, 0.21, 0.25];
+  const GNOME = [0, 120, 60, 30, 15];
+  const VISIT = [60, 45, 30, 20];
+  const BREED_CHANCE = { 2: 0.35, 3: 0.2, 4: 0.12, 5: 0.08 };
+
+  const D = { FLOWERS: FLOWERS, VISITORS: VISITORS, UPGRADES: UPGRADES, WATER: WATER, GNOME: GNOME, VISIT: VISIT,
+    BREED_CHANCE: BREED_CHANCE, COLS: 3, MAX_PLOTS: 12, START_PLOTS: 4 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = D; else root.HGData = D;
+})(this);
+
+</script>
+<script>
+/* ひだまりの庭 — ゲームエンジン（DOMに依存しない。時刻は引数で受け取り、状態はすべて JSON 化できる） */
+(function (root) {
+  'use strict';
+  const D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.HGData;
+
+  const SAVE_VERSION = 1;
+  const OFFLINE_CAP = 24 * 3600;   // 留守の間に進める上限（秒）
+  const OFFLINE_STEP = 10;         // 留守の間を進める刻み（秒）
+  const VISITOR_STAY = 150;        // 生き物がいる時間（秒）
+  const MAX_VISITORS = 3;
+
+  const FL = {}; D.FLOWERS.forEach(function (f) { FL[f.id] = f; });
+  const VI = {}; D.VISITORS.forEach(function (v) { VI[v.id] = v; });
+  const UP = {}; D.UPGRADES.forEach(function (u) { UP[u.id] = u; });
+  const RECIPES = {};
+  D.FLOWERS.forEach(function (f) { if (f.parents) RECIPES[pairKey(f.parents[0], f.parents[1])] = f.id; });
+  function pairKey(a, b) { return a < b ? a + '+' + b : b + '+' + a; }
+
+  // ---- 乱数（状態に持たせて保存できるようにする） ----
+  function rand(s) {
+    let t = (s.rs = (s.rs + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  function isNight(ms) { const h = new Date(ms).getHours(); return h >= 18 || h < 6; }
+
+  function newGame(now, seed) {
+    const s = {
+      v: SAVE_VERSION, rs: (seed == null ? Math.floor(Math.random() * 4294967296) : seed) >>> 0,
+      created: now, last: now, petals: 30,
+      plots: [], seeds: {}, up: {}, gnomeOn: true,
+      found: { beni: 1, kii: 1, ao: 1, shiro: 1 }, met: {},
+      visitors: [], vt: 0, vnext: 20, gt: 0, vid: 1,
+      stats: { harvests: 0, petals: 0, breeds: 0, waters: 0, gifts: 0 }
+    };
+    for (let i = 0; i < D.MAX_PLOTS; i++) s.plots.push(null);
+    D.UPGRADES.forEach(function (u) { s.up[u.id] = 0; });
+    s.seeds.beni = 2; s.seeds.kii = 1;
+    return s;
+  }
+
+  // 保存データの読み込み（壊れていたら null）
+  function load(json) {
+    try {
+      const s = typeof json === 'string' ? JSON.parse(json) : json;
+      if (!s || s.v !== SAVE_VERSION || !Array.isArray(s.plots)) return null;
+      D.UPGRADES.forEach(function (u) { if (typeof s.up[u.id] !== 'number') s.up[u.id] = 0; });
+      s.plots = s.plots.map(function (p) { return p && FL[p.sp] ? p : null; });
+      while (s.plots.length < D.MAX_PLOTS) s.plots.push(null);
+      s.visitors = (s.visitors || []).filter(function (v) { return VI[v.id]; });
+      return s;
+    } catch (e) { return null; }
+  }
+
+  // ---- 調べる関数 ----
+  function unlocked(s) { return D.START_PLOTS + s.up.plots; }
+  function speed(s) { return 1 + 0.12 * s.up.soil; }
+  function waterAmount(s) { return D.WATER[s.up.can]; }
+  function stageOf(p) {
+    if (!p) return -1;
+    if (p.bloom) return 3;
+    const r = p.g / FL[p.sp].time;
+    return r < 0.2 ? 0 : r < 0.55 ? 1 : 2;
+  }
+  function remaining(s, p) { return p.bloom ? 0 : Math.max(0, (FL[p.sp].time - p.g) / speed(s)); }
+  function canWater(p) { if (!p || p.bloom) return false; const st = stageOf(p); return !(p.w & (1 << st)); }
+  function neighbors(s, i) {
+    const c = D.COLS, out = [], n = unlocked(s);
+    const r = Math.floor(i / c), col = i % c;
+    if (col > 0) out.push(i - 1);
+    if (col < c - 1) out.push(i + 1);
+    if (r > 0) out.push(i - c);
+    out.push(i + c);
+    return out.filter(function (j) { return j >= 0 && j < n; });
+  }
+  function upCost(s, id) { const u = UP[id]; return s.up[id] < u.costs.length ? u.costs[s.up[id]] : null; }
+  function canBuySeed(s, id) { return !!s.found[id]; }
+  function highestTier(s) { let t = 1; Object.keys(s.found).forEach(function (id) { if (FL[id]) t = Math.max(t, FL[id].tier); }); return t; }
+  function breedChance(s, childId) { return D.BREED_CHANCE[FL[childId].tier] + 0.05 * s.up.wisdom; }
+  function giftOf(s, vid) { return Math.round(VI[vid].gift * (1 + 0.5 * (highestTier(s) - 1))); }
+
+  // 庭のようす（生き物の来る条件に使う）
+  function scene(s, now) {
+    const sc = { blooms: 0, planted: 0, tags: {}, tier: 0, nightBloom: false, night: isNight(now) };
+    const n = unlocked(s);
+    for (let i = 0; i < n; i++) {
+      const p = s.plots[i]; if (!p) continue;
+      sc.planted++;
+      if (!p.bloom) continue;
+      const f = FL[p.sp];
+      sc.blooms++; sc.tier = Math.max(sc.tier, f.tier);
+      if (f.night) sc.nightBloom = true;
+      f.tags.forEach(function (t) { sc.tags[t] = true; });
+    }
+    return sc;
+  }
+  function visitorOk(v, sc) {
+    const w = v.when;
+    if (w.day && sc.night) return false;
+    if (w.night && !sc.night) return false;
+    if (w.blooms && sc.blooms < w.blooms) return false;
+    if (w.tag && !sc.tags[w.tag]) return false;
+    if (w.tier && sc.tier < w.tier) return false;
+    if (w.planted && sc.planted < w.planted) return false;
+    if (w.nightBloom && !sc.nightBloom) return false;
+    return sc.blooms > 0 || w.planted;
+  }
+
+  // ---- 行動 ----
+  // 種を植える。持っていなければ買って植える
+  function plant(s, i, sp) {
+    if (i >= unlocked(s) || s.plots[i] || !FL[sp]) return { ok: false, msg: 'ここには植えられません' };
+    if (!s.seeds[sp]) {
+      if (!canBuySeed(s, sp)) return { ok: false, msg: 'まだ手に入らない種です' };
+      if (s.petals < FL[sp].price) return { ok: false, msg: '花びらが足りません' };
+      s.petals -= FL[sp].price;
+    } else {
+      s.seeds[sp]--;
+      if (!s.seeds[sp]) delete s.seeds[sp];
+    }
+    s.plots[i] = { sp: sp, g: 0, w: 0, bloom: false };
+    return { ok: true };
+  }
+
+  function water(s, i) {
+    const p = s.plots[i];
+    if (!canWater(p)) return { ok: false };
+    p.w |= 1 << stageOf(p);
+    p.g = Math.min(FL[p.sp].time, p.g + FL[p.sp].time * waterAmount(s));
+    s.stats.waters++;
+    return { ok: true };
+  }
+
+  // 摘む。隣で咲いている花と組み合わせがあれば、新しい種が取れることがある
+  function harvest(s, i) {
+    const p = s.plots[i];
+    if (!p || !p.bloom) return { ok: false };
+    const f = FL[p.sp];
+    const res = { ok: true, petals: f.value, seed: null, newFlower: null, sp: p.sp };
+    s.petals += f.value; s.stats.petals += f.value; s.stats.harvests++;
+    s.plots[i] = null;
+    const ns = neighbors(s, i);
+    for (let k = 0; k < ns.length; k++) {
+      const q = s.plots[ns[k]];
+      if (!q || !q.bloom) continue;
+      const child = RECIPES[pairKey(p.sp, q.sp)];
+      if (!child) continue;
+      if (rand(s) < breedChance(s, child)) {
+        s.seeds[child] = (s.seeds[child] || 0) + 1;
+        res.seed = child; s.stats.breeds++;
+        if (!s.found[child]) { s.found[child] = 1; res.newFlower = child; }
+        break;
+      }
+    }
+    if (!res.seed && f.tier > 1 && rand(s) < 0.3) {
+      s.seeds[p.sp] = (s.seeds[p.sp] || 0) + 1; res.seed = p.sp;
+    }
+    return res;
+  }
+
+  // 抜く。芽が出る前なら種に戻る
+  function dig(s, i) {
+    const p = s.plots[i];
+    if (!p) return { ok: false };
+    const back = stageOf(p) === 0;
+    if (back) s.seeds[p.sp] = (s.seeds[p.sp] || 0) + 1;
+    s.plots[i] = null;
+    return { ok: true, back: back, sp: p.sp };
+  }
+
+  function buyUpgrade(s, id) {
+    const c = upCost(s, id);
+    if (c == null) return { ok: false, msg: 'これ以上は上げられません' };
+    if (s.petals < c) return { ok: false, msg: '花びらが足りません' };
+    s.petals -= c; s.up[id]++;
+    return { ok: true };
+  }
+
+  function buySeeds(s, id, n) {
+    if (!canBuySeed(s, id)) return { ok: false, msg: 'まだ手に入らない種です' };
+    const c = FL[id].price * n;
+    if (s.petals < c) return { ok: false, msg: '花びらが足りません' };
+    s.petals -= c; s.seeds[id] = (s.seeds[id] || 0) + n;
+    return { ok: true };
+  }
+
+  function tapVisitor(s, vid) {
+    const k = s.visitors.findIndex(function (v) { return v.k === vid; });
+    if (k < 0) return { ok: false };
+    const v = s.visitors[k];
+    s.visitors.splice(k, 1);
+    const first = !s.met[v.id];
+    let gift = giftOf(s, v.id);
+    if (first) gift *= 3;
+    s.met[v.id] = (s.met[v.id] || 0) + 1;
+    s.petals += gift; s.stats.petals += gift; s.stats.gifts++;
+    // ときどき種もくれる（見つけた花の中から）
+    let seed = null;
+    if (rand(s) < 0.15) {
+      const pool = Object.keys(s.found).filter(function (id) { return FL[id] && FL[id].tier <= Math.max(1, highestTier(s) - 1); });
+      seed = pool[Math.floor(rand(s) * pool.length)];
+      s.seeds[seed] = (s.seeds[seed] || 0) + 1;
+    }
+    return { ok: true, id: v.id, gift: gift, first: first, seed: seed };
+  }
+
+  // ---- 時間を進める ----
+  function grow(s, dt, t, ev) {
+    const sp = speed(s), night = isNight(t), n = unlocked(s);
+    for (let i = 0; i < n; i++) {
+      const p = s.plots[i];
+      if (!p || p.bloom) continue;
+      const f = FL[p.sp];
+      p.g = Math.min(f.time, p.g + dt * sp);
+      if (p.g >= f.time) {
+        if (f.night && !night) { p.g = f.time; continue; }   // つぼみのまま夜を待つ
+        p.bloom = true; ev.blooms++;
+      }
+    }
+  }
+
+  function gnomeWork(s, dt, ev) {
+    const lv = s.up.gnome;
+    if (!lv) return;
+    s.gt += dt;
+    const iv = D.GNOME[lv];
+    while (s.gt >= iv) {
+      s.gt -= iv;
+      if (!s.gnomeOn) continue;
+      // いちばん値打ちの低い咲いた花から摘む（めずらしい花は残して交配に使えるように）
+      let best = -1;
+      for (let i = 0; i < unlocked(s); i++) {
+        const p = s.plots[i];
+        if (p && p.bloom && (best < 0 || FL[p.sp].value < FL[s.plots[best].sp].value)) best = i;
+      }
+      if (best < 0) continue;
+      const sp = s.plots[best].sp;
+      const r = harvest(s, best);
+      ev.gnome++; ev.petals += r.petals;
+      if (r.newFlower) ev.newFlowers.push(r.newFlower);
+      if (r.seed && r.seed !== sp) ev.seeds.push(r.seed);
+      if (s.seeds[sp] || s.petals >= FL[sp].price) plant(s, best, sp);
+    }
+  }
+
+  function visitorWork(s, dt, t, ev) {
+    s.visitors = s.visitors.filter(function (v) { return v.until > t; });
+    s.vt += dt;
+    if (s.vt < s.vnext) return;
+    s.vt = 0;
+    const base = D.VISIT[s.up.bench];
+    s.vnext = base * (0.6 + rand(s) * 0.8);
+    if (s.visitors.length >= MAX_VISITORS) return;
+    const sc = scene(s, t);
+    const ok = D.VISITORS.filter(function (v) {
+      return visitorOk(v, sc) && !s.visitors.some(function (x) { return x.id === v.id; });
+    });
+    if (!ok.length) return;
+    let total = 0; ok.forEach(function (v) { total += v.weight; });
+    let r = rand(s) * total, pick = ok[0];
+    for (let k = 0; k < ok.length; k++) { r -= ok[k].weight; if (r < 0) { pick = ok[k]; break; } }
+    // 咲いている花のそば（なければ植わっている所）に来る
+    const spots = [];
+    for (let i = 0; i < unlocked(s); i++) if (s.plots[i] && (s.plots[i].bloom || !sc.blooms)) spots.push(i);
+    const at = spots.length ? spots[Math.floor(rand(s) * spots.length)] : 0;
+    const v = { k: s.vid++, id: pick.id, p: at, x: rand(s) < 0.5 ? 0.16 : 0.84, y: 0.14 + rand(s) * 0.12, until: t + VISITOR_STAY * 1000 };
+    s.visitors.push(v);
+    ev.visitors.push(pick.id);
+  }
+
+  // now まで進める。間が空いていたら「留守の間」として刻みながら進める
+  function tick(s, now) {
+    const ev = { blooms: 0, gnome: 0, petals: 0, newFlowers: [], seeds: [], visitors: [], away: 0 };
+    let gap = (now - s.last) / 1000;
+    if (gap <= 0) { s.last = Math.max(s.last, now); return ev; }
+    if (gap > 30) {
+      ev.away = gap;
+      const start = now - Math.min(gap, OFFLINE_CAP) * 1000;
+      let t = start;
+      s.visitors = [];
+      while (t < now) {
+        const dt = Math.min(OFFLINE_STEP, (now - t) / 1000);
+        t += dt * 1000;
+        grow(s, dt, t, ev);
+        gnomeWork(s, dt, ev);
+      }
+      s.vt = 0;
+    } else {
+      grow(s, gap, now, ev);
+      gnomeWork(s, gap, ev);
+      visitorWork(s, gap, now, ev);
+    }
+    s.last = now;
+    return ev;
+  }
+
+  const E = {
+    FL: FL, VI: VI, UP: UP, RECIPES: RECIPES, pairKey: pairKey, isNight: isNight,
+    newGame: newGame, load: load, tick: tick, plant: plant, water: water, harvest: harvest, dig: dig,
+    buyUpgrade: buyUpgrade, buySeeds: buySeeds, tapVisitor: tapVisitor,
+    unlocked: unlocked, stageOf: stageOf, remaining: remaining, canWater: canWater, neighbors: neighbors,
+    upCost: upCost, canBuySeed: canBuySeed, breedChance: breedChance, giftOf: giftOf, highestTier: highestTier, scene: scene
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.HGEngine = E;
+})(this);
+
+</script>
+<script>
+/* ひだまりの庭 — 画面 */
+{
+  'use strict';
+  const D = window.HGData, E = window.HGEngine, FL = E.FL, VI = E.VI;
+  const KEY = 'hidamari-garden-v1';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = (n) => Math.floor(n).toLocaleString('ja-JP');
+  const stars = (t) => '★'.repeat(t);
+
+  // ---- 時間の表し方 ----
+  function dur(sec) {
+    sec = Math.ceil(sec);
+    if (sec < 60) return sec + '秒';
+    const m = Math.floor(sec / 60);
+    if (m < 60) return m + '分' + (m < 10 && sec % 60 ? (sec % 60) + '秒' : '');
+    const h = Math.floor(m / 60);
+    return h + '時間' + (m % 60 ? (m % 60) + '分' : '');
+  }
+
+  // ---- 花の絵（SVG） ----
+  function petalShape(shape, L, fill) {
+    switch (shape) {
+      case 'round': return '<ellipse cx="0" cy="' + (-L * 0.55) + '" rx="' + (L * 0.36) + '" ry="' + (L * 0.5) + '" fill="' + fill + '"/>';
+      case 'thin': return '<ellipse cx="0" cy="' + (-L * 0.55) + '" rx="' + (L * 0.15) + '" ry="' + (L * 0.5) + '" fill="' + fill + '"/>';
+      case 'heart': return '<path d="M0 0C' + L * .6 + ' ' + -L * .3 + ' ' + L * .55 + ' ' + -L * 1.05 + ' ' + L * .14 + ' ' + -L * .95 + 'L0 ' + -L * .78 + 'L' + -L * .14 + ' ' + -L * .95 + 'C' + -L * .55 + ' ' + -L * 1.05 + ' ' + -L * .6 + ' ' + -L * .3 + ' 0 0Z" fill="' + fill + '"/>';
+      case 'star': return '<path d="M0 0L' + L * .24 + ' ' + -L * .45 + 'L0 ' + -L + 'L' + -L * .24 + ' ' + -L * .45 + 'Z" fill="' + fill + '"/>';
+      default: return '<path d="M0 0C' + L * .45 + ' ' + -L * .35 + ' ' + L * .26 + ' ' + -L * .8 + ' 0 ' + -L + 'C' + -L * .26 + ' ' + -L * .8 + ' ' + -L * .45 + ' ' + -L * .35 + ' 0 0Z" fill="' + fill + '"/>';
+    }
+  }
+  function petalColor(f, i) { return f.petal === 'rainbow' ? 'hsl(' + Math.round(i * 360 / f.n) + ' 85% 68%)' : f.petal; }
+  function head(f) {
+    const L = 17 + f.tier * 2.2;
+    let out = '';
+    if (f.shape === 'cup') {
+      const k = f.n, spread = 60;
+      for (let i = 0; i < k; i++) {
+        const a = -spread / 2 + (k === 1 ? 0 : spread * i / (k - 1));
+        out += '<g transform="rotate(' + a + ')">' + petalShape('pointed', L * 1.15, petalColor(f, i)) + '</g>';
+      }
+      out += '<g transform="rotate(0)" opacity=".25">' + petalShape('pointed', L * 0.9, '#000') + '</g>';
+      return '<g transform="translate(50 50)">' + out + '<circle r="3" cx="0" cy="2" fill="' + f.center + '"/></g>';
+    }
+    const n = f.n, layers = f.tier >= 3 && f.shape !== 'star' ? 2 : 1;
+    for (let l = 0; l < layers; l++) {
+      for (let i = 0; i < n; i++) {
+        const a = 360 * i / n + (l ? 180 / n : 0);
+        out += '<g transform="rotate(' + a + ')' + (l ? ' scale(.72)' : '') + '">' + petalShape(f.shape, L, petalColor(f, i)) + '</g>';
+      }
+    }
+    if (f.shape === 'round' || f.petal === '#fbf8f1' || f.petal === '#eef6ff') out = '<g stroke="#0000001a" stroke-width=".8">' + out + '</g>';
+    return '<g transform="translate(50 40)">' + out + '<circle r="' + (L * 0.28) + '" fill="' + f.center + '"/><circle r="' + (L * 0.12) + '" cx="' + (-L * 0.08) + '" cy="' + (-L * 0.08) + '" fill="#fff" opacity=".35"/></g>';
+  }
+  const STEM = '#4f9a45', LEAF = '#62b357';
+  function plantSvg(f, stage, glow) {
+    let g = '';
+    if (stage === 0) {
+      g = '<ellipse cx="50" cy="84" rx="16" ry="6" fill="#0002"/><ellipse cx="50" cy="80" rx="5" ry="3.6" fill="#5b3b20"/>';
+    } else if (stage === 1) {
+      g = '<g class="sway"><path d="M50 88V66" stroke="' + STEM + '" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<ellipse cx="42" cy="64" rx="9" ry="4.5" fill="' + LEAF + '" transform="rotate(-25 42 64)"/><ellipse cx="58" cy="64" rx="9" ry="4.5" fill="' + LEAF + '" transform="rotate(25 58 64)"/></g>';
+    } else {
+      const top = stage === 2 ? 44 : 44;
+      g = '<g class="sway' + (glow ? ' glow' : '') + '"><path d="M50 88Q47 66 50 ' + top + '" fill="none" stroke="' + STEM + '" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<ellipse cx="38" cy="70" rx="11" ry="5" fill="' + LEAF + '" transform="rotate(-28 38 70)"/><ellipse cx="62" cy="76" rx="11" ry="5" fill="' + LEAF + '" transform="rotate(28 62 76)"/>';
+      if (stage === 2) {
+        const c = petalColor(f, 2);
+        g += '<path d="M50 24C58 32 58 42 50 46 42 42 42 32 50 24Z" fill="' + c + '"/><path d="M42 40Q50 50 58 40Q56 48 50 48 44 48 42 40Z" fill="' + LEAF + '"/>';
+      } else g += head(f);
+      g += '</g>';
+    }
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + g + '</svg>';
+  }
+  function iconSvg(f, unknown) {
+    if (unknown) return '<svg viewBox="16 6 68 68" aria-hidden="true"><g opacity=".22">' + head(Object.assign({}, f, { petal: '#000', center: '#000' })) + '</g></svg>';
+    return '<svg viewBox="16 6 68 68" aria-hidden="true">' + head(f) + '</svg>';
+  }
+
+  // ---- 保存 ----
+  let s = null, fresh = false;
+  function loadLocal() {
+    try { const t = localStorage.getItem(KEY); if (t) return E.load(t); } catch (e) { /* 保存できない環境 */ }
+    return null;
+  }
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 何もしない */ } }
+  function act() { s.act = Date.now(); fresh = false; }
+
+  s = loadLocal();
+  if (!s) { s = E.newGame(Date.now()); s.act = 0; fresh = true; }
+
+  // ---- クラウド保存（端末をまたいで続きから遊べる。使えなければこの端末だけ） ----
+  let cloudRef = null, writing = false, wroteAct = -1;
+  async function cloudInit() {
+    if (!window.claude || !window.claude.use) return;
+    try {
+      const db = await window.claude.use('db');
+      const user = await window.claude.use('user');
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      const ref = db.doc('data/users/' + id + '/garden');
+      const snap = await Promise.race([ref.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+      cloudRef = ref;
+      if (snap.exists) {
+        const remote = E.load(snap.data().save);
+        if (remote && (remote.act || 0) > (s.act || 0)) {
+          s = remote; wroteAct = s.act;
+          const ev = E.tick(s, Date.now());
+          if (ev.away > 120) welcome(ev);
+          handleLive(ev, true);
+          saveLocal(); renderAll();
+          toast('ほかの端末の庭を読み込みました');
+          return;
+        }
+      }
+      cloudSave();
+    } catch (e) { /* クラウドが使えないときはこの端末だけで続ける */ }
+  }
+  async function cloudSave() {
+    if (!cloudRef || writing || fresh || s.act === wroteAct) return;
+    writing = true;
+    const a = s.act;
+    try { await cloudRef.set({ save: JSON.stringify(s), at: Date.now() }); wroteAct = a; } catch (e) { /* 次の機会に */ }
+    writing = false;
+  }
+
+  // ---- 小さな表示 ----
+  let toastTimer = 0;
+  const toastQ = [];
+  function toast(msg) {
+    toastQ.push(msg);
+    if (toastQ.length === 1) showToast();
+  }
+  function showToast() {
+    const el = $('toast');
+    el.textContent = toastQ[0]; el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('on'); toastQ.shift();
+      if (toastQ.length) setTimeout(showToast, 250);
+    }, 2200);
+  }
+  function floatAt(el, text, cls) {
+    const g = $('garden').getBoundingClientRect(), r = el.getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = cls || 'float'; if (text) f.textContent = text;
+    f.style.left = (r.left - g.left + r.width / 2) + 'px'; f.style.top = (r.top - g.top + r.height / 2) + 'px';
+    $('garden').appendChild(f);
+    setTimeout(() => f.remove(), 1200);
+  }
+
+  // ---- シート ----
+  let sheetOpen = false;
+  function openSheet(html) {
+    $('card').innerHTML = html; $('sheet').hidden = false; sheetOpen = true;
+    const b = $('card').querySelector('button'); if (b) b.focus({ preventScroll: true });
+  }
+  function closeSheet() { $('sheet').hidden = true; sheetOpen = false; }
+
+  // ---- 時刻と空 ----
+  function sky(now) {
+    const d = new Date(now), h = d.getHours() + d.getMinutes() / 60;
+    const night = E.isNight(now);
+    const root = document.documentElement;
+    root.classList.toggle('night', night);
+    root.classList.toggle('dusk', h >= 16.5 && h < 18);
+    root.classList.toggle('dawn', h >= 6 && h < 7.5);
+    // 太陽は6時〜18時、月は18時〜6時に空を横切る
+    const p = night ? ((h + 6) % 24) / 12 : (h - 6) / 12;
+    const orb = $('orb');
+    orb.style.left = (8 + p * 84) + '%';
+    orb.style.top = (78 - Math.sin(p * Math.PI) * 58) + '%';
+    $('clock').textContent = (night ? '夜 ' : '昼 ') + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  // ---- 庭 ----
+  let shovel = false;
+  const plotSig = [];
+  function pairing(i) {
+    const p = s.plots[i]; if (!p || !p.bloom) return false;
+    return E.neighbors(s, i).some((j) => { const q = s.plots[j]; return q && q.bloom && E.RECIPES[E.pairKey(p.sp, q.sp)]; });
+  }
+  function renderGarden() {
+    const grid = $('grid'), n = E.unlocked(s), night = E.isNight(Date.now());
+    if (grid.children.length !== D.MAX_PLOTS) {
+      grid.innerHTML = '';
+      for (let i = 0; i < D.MAX_PLOTS; i++) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'plot'; b.dataset.i = i;
+        grid.appendChild(b); plotSig[i] = '';
+      }
+    }
+    for (let i = 0; i < D.MAX_PLOTS; i++) {
+      const el = grid.children[i], p = s.plots[i];
+      let sig, label;
+      if (i >= n) {
+        const next = i === n && E.upCost(s, 'plots') != null;
+        sig = 'L' + next + (next ? E.upCost(s, 'plots') : '');
+        label = next ? '新しい区画（おみせで広げる）' : 'まだ使えない区画';
+        if (sig !== plotSig[i]) {
+          el.className = 'plot locked' + (next ? ' next' : '');
+          el.innerHTML = next ? '<span>' + fmt(E.upCost(s, 'plots')) + '枚で<br>広げられる</span>' : '';
+          el.tabIndex = next ? 0 : -1;
+        }
+      } else if (!p) {
+        sig = 'E' + shovel;
+        label = 'あいている区画';
+        if (sig !== plotSig[i]) { el.className = 'plot empty'; el.innerHTML = shovel ? '' : '<span class="plus" aria-hidden="true">＋</span>'; el.tabIndex = 0; }
+      } else {
+        const f = FL[p.sp], st = E.stageOf(p), cw = E.canWater(p), pr = pairing(i), glow = f.night && night && st >= 2;
+        sig = p.sp + st + cw + pr + glow + shovel;
+        label = f.name + '（' + ['たね', 'め', 'つぼみ', '満開'][st] + '）';
+        if (sig !== plotSig[i]) {
+          el.className = 'plot' + (shovel ? ' dig' : '');
+          el.innerHTML = plantSvg(f, st, glow) + (cw && !shovel ? '<span class="drop" aria-hidden="true"></span>' : '') +
+            (pr ? '<span class="pair" aria-hidden="true">✦</span>' : '') + '<span class="tm"></span>';
+          el.tabIndex = 0;
+        }
+        const tm = el.querySelector('.tm');
+        if (tm) {
+          const r = E.remaining(s, p);
+          tm.textContent = p.bloom ? '摘める' : r <= 0 && f.night ? '夜を待つ' : 'あと' + dur(r);
+        }
+      }
+      if (sig !== plotSig[i]) { el.setAttribute('aria-label', label); plotSig[i] = sig; }
+    }
+    renderVisitors();
+    const g = $('gnome');
+    g.hidden = !s.up.gnome;
+    g.textContent = s.gnomeOn ? '小人：はたらき中' : '小人：おやすみ中';
+    g.setAttribute('aria-pressed', String(s.gnomeOn));
+    $('hint').textContent = hintText();
+  }
+  function hintText() {
+    if (shovel) return 'シャベル中：植えた花をタップすると抜けます。芽が出る前なら種に戻ります。';
+    const any = s.plots.some(Boolean);
+    if (!any && s.stats.harvests === 0) return 'あいている区画をタップして、種をまいてみましょう。';
+    if (s.stats.harvests === 0) return '水のしるしがある花をタップすると水やりできます。咲いたらタップで摘みましょう。';
+    if (s.stats.breeds === 0) return 'ちがう色の花を隣どうしで咲かせて摘むと、新しい花の種が取れることがあります。✦が目じるしです。';
+    return '閉じているあいだも花は育ちます。のんびりどうぞ。';
+  }
+
+  function renderVisitors() {
+    const box = $('vis');
+    const keep = new Set(s.visitors.map((v) => String(v.k)));
+    Array.from(box.children).forEach((c) => { if (!keep.has(c.dataset.k)) c.remove(); });
+    s.visitors.forEach((v) => {
+      if (box.querySelector('[data-k="' + v.k + '"]')) return;
+      const def = VI[v.id];
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'visitor' + (v.id === 'hotaru' ? ' hotaru' : ''); b.dataset.k = v.k;
+      b.textContent = def.icon; b.setAttribute('aria-label', def.name + 'が来ています');
+      const pl = $('grid').children[v.p || 0];
+      b.style.left = (pl.offsetLeft + v.x * pl.offsetWidth) + 'px'; b.style.top = (pl.offsetTop + v.y * pl.offsetHeight) + 'px';
+      b.style.animationDelay = (-(v.k % 7) * 0.3) + 's';
+      box.appendChild(b);
+    });
+  }
+
+  // ---- 種をえらぶ ----
+  function seedSheet(i) {
+    const list = D.FLOWERS.filter((f) => s.found[f.id] || s.seeds[f.id]);
+    openSheet('<h3>どの種をまきますか？</h3><p class="lead">持っている種はそのまま、なければ花びらで買ってまきます。</p><div class="pick">' +
+      list.map((f) => {
+        const own = s.seeds[f.id] || 0, ok = own > 0 || (E.canBuySeed(s, f.id) && s.petals >= f.price);
+        return '<button type="button" data-plant="' + f.id + '" data-i="' + i + '"' + (ok ? '' : ' disabled') + '>' +
+          '<span class="ic">' + iconSvg(f) + '</span><span class="tx"><b>' + esc(f.name) + ' <span class="stars-t">' + stars(f.tier) + '</span>' +
+          (f.night ? '<span class="tag">夜咲き</span>' : '') + '</b><small>' + dur(f.time / (1 + 0.12 * s.up.soil)) + 'で咲く・摘むと' + fmt(f.value) + '枚</small></span>' +
+          '<span class="own">' + (own ? '種 ' + own + 'こ' : fmt(f.price) + '枚') + '</span></button>';
+      }).join('') + '</div><div class="acts"><button type="button" data-close>やめる</button></div>');
+  }
+
+  // ---- 庭での操作 ----
+  function onPlot(i, el) {
+    const n = E.unlocked(s);
+    if (i >= n) { if (i === n) showView('shop'); return; }
+    const p = s.plots[i];
+    if (!p) { if (!shovel) seedSheet(i); return; }
+    const f = FL[p.sp];
+    if (shovel) {
+      const st = E.stageOf(p);
+      openSheet('<h3>' + esc(f.name) + 'を抜きますか？</h3><p>' + (st === 0 ? '芽が出る前なので、種に戻ります。' : '育っている途中なので、種には戻りません。') + '</p>' +
+        '<div class="acts"><button type="button" data-close>やめる</button><button type="button" class="main" data-dig="' + i + '">抜く</button></div>');
+      return;
+    }
+    if (p.bloom) {
+      const r = E.harvest(s, i); act();
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      floatAt(el, '+' + fmt(r.petals));
+      if (r.newFlower) discover(r.newFlower);
+      else if (r.seed) toast(FL[r.seed].name + 'の種を手に入れました');
+      renderAll(); return;
+    }
+    if (E.canWater(p)) {
+      E.water(s, i); act();
+      floatAt(el, '', 'splash');
+      renderAll(); return;
+    }
+    const r = E.remaining(s, p);
+    toast(r <= 0 && f.night ? f.name + 'は夜になると咲きます' : f.name + '：あと' + dur(r) + 'で咲きます（水やりは次の段階で）');
+  }
+
+  function discover(id) {
+    const f = FL[id];
+    openSheet('<div class="center"><p class="stars-t">' + stars(f.tier) + '</p><h3>新しい花を見つけました</h3>' +
+      '<svg class="big" viewBox="0 6 100 70" aria-hidden="true">' + head(f) + '</svg><h3>' + esc(f.name) + '</h3><p>' + esc(f.desc) + '</p>' +
+      '<p>種をひとつ手に入れました。これからは、おみせでも種を買えます。</p></div>' +
+      '<div class="acts"><button type="button" class="main" data-close>庭にもどる</button></div>');
+    if (Object.keys(s.found).length === D.FLOWERS.length) setTimeout(() => toast('図鑑の花がすべてそろいました。すてきな庭です'), 400);
+  }
+
+  function onVisitor(k, el) {
+    const r = E.tapVisitor(s, +k); if (!r.ok) return;
+    act();
+    floatAt(el, '+' + fmt(r.gift));
+    el.remove();
+    if (r.first) toast('はじめまして、' + VI[r.id].name + '。図鑑に登録しました');
+    else toast(VI[r.id].name + 'が花びらをくれました');
+    if (r.seed) toast(VI[r.id].name + 'が' + FL[r.seed].name + 'の種も置いていきました');
+    renderAll();
+  }
+
+  // ---- おみせ ----
+  let shopSig = '';
+  function renderShop(force) {
+    const sig = Math.floor(s.petals) + JSON.stringify(s.up) + Object.keys(s.found).length;
+    if (!force && sig === shopSig) return;
+    shopSig = sig;
+    const tools = D.UPGRADES.map((u) => {
+      const lv = s.up[u.id], c = E.upCost(s, u.id), max = u.costs.length;
+      return '<div class="row"><div class="tx"><b>' + esc(u.name) + '<span class="lv">' + Array.from({ length: max }, (_, k) => '<i class="' + (k < lv ? 'on' : '') + '"></i>').join('') + '</span></b>' +
+        '<small>' + esc(u.desc) + '</small><small>いま：' + esc(u.effect(lv)) + (c != null ? '　→　' + esc(u.effect(lv + 1)) : '') + '</small></div>' +
+        (c == null ? '<button class="buy" type="button" disabled>最大</button>' : '<button class="buy" type="button" data-up="' + u.id + '"' + (s.petals >= c ? '' : ' disabled') + '>' + fmt(c) + '枚</button>') + '</div>';
+    }).join('');
+    const seeds = D.FLOWERS.filter((f) => s.found[f.id]).map((f) =>
+      '<div class="row"><span class="ic">' + iconSvg(f) + '</span><div class="tx"><b>' + esc(f.name) + ' <span class="stars-t">' + stars(f.tier) + '</span>' + (f.night ? '<span class="tag">夜咲き</span>' : '') + '</b>' +
+      '<small>持っている種：' + (s.seeds[f.id] || 0) + 'こ</small></div><button class="buy" type="button" data-seed="' + f.id + '"' + (s.petals >= f.price ? '' : ' disabled') + '>' + fmt(f.price) + '枚</button></div>').join('');
+    $('view-shop').innerHTML = '<h2>道具</h2><p class="lead">花びらで庭を育てましょう。</p><div class="list">' + tools + '</div>' +
+      '<h2>種</h2><p class="lead">見つけた花の種を買っておけます。</p><div class="list">' + seeds + '</div>';
+  }
+
+  // ---- ずかん ----
+  let bookTab = 'flowers';
+  function hintFor(f) {
+    if (!f.parents) return 'はじめから持っている花';
+    const a = FL[f.parents[0]], b = FL[f.parents[1]];
+    if (s.found[a.id] && s.found[b.id]) return '「' + a.name + '」と「' + b.name + '」を隣で咲かせて摘むと…';
+    if (s.found[a.id] || s.found[b.id]) return '「' + (s.found[a.id] ? a : b).name + '」と、まだ見ぬ花から生まれるらしい';
+    return 'まだ手がかりがありません';
+  }
+  function renderBook() {
+    const nf = Object.keys(s.found).filter((id) => FL[id]).length, nv = Object.keys(s.met).length;
+    let body = '';
+    if (bookTab === 'flowers') {
+      body = '<div class="book">' + D.FLOWERS.map((f) => {
+        const k = !!s.found[f.id];
+        return '<button type="button" class="entry' + (k ? '' : ' unk') + '" data-flower="' + f.id + '"><span class="pic">' + (k ? iconSvg(f) : iconSvg(f, true)) + '</span>' +
+          '<span class="stars-t">' + stars(f.tier) + '</span><b>' + (k ? esc(f.name) : '？？？') + '</b></button>';
+      }).join('') + '</div>';
+    } else if (bookTab === 'visitors') {
+      body = '<div class="book">' + D.VISITORS.map((v) => {
+        const m = s.met[v.id] || 0;
+        return '<button type="button" class="entry' + (m ? '' : ' unk') + '" data-visitor="' + v.id + '"><span class="pic">' +
+          (v.id === 'hotaru' ? '<span style="width:12px;height:12px;border-radius:50%;background:#f6ff9c;box-shadow:0 0 14px 7px #e9ff6a99"></span>' : m ? v.icon : '<span style="opacity:.2;filter:grayscale(1) brightness(0)">' + v.icon + '</span>') +
+          '</span><b>' + (m ? esc(v.name) : '？？？') + '</b><small>' + (m ? m + '回' : '') + '</small></button>';
+      }).join('') + '</div>';
+    } else {
+      const days = Math.max(1, Math.ceil((Date.now() - s.created) / 86400000));
+      const st = [['摘んだ花', fmt(s.stats.harvests) + '輪'], ['集めた花びら', fmt(s.stats.petals) + '枚'], ['生まれた種', fmt(s.stats.breeds) + 'こ'],
+        ['水やり', fmt(s.stats.waters) + '回'], ['生き物の贈り物', fmt(s.stats.gifts) + '回'], ['庭をはじめて', days + '日目']];
+      body = '<div class="stats">' + st.map((x) => '<div class="stat"><small>' + x[0] + '</small><b>' + x[1] + '</b></div>').join('') + '</div>' +
+        '<button type="button" class="danger" data-reset>はじめからやり直す</button>';
+    }
+    $('view-book').innerHTML = '<h2>ずかん</h2><p class="lead">花 ' + nf + ' / ' + D.FLOWERS.length + '　生き物 ' + nv + ' / ' + D.VISITORS.length + '</p>' +
+      '<div class="progress"><i style="width:' + Math.round((nf + nv) / (D.FLOWERS.length + D.VISITORS.length) * 100) + '%"></i></div>' +
+      '<div class="seg">' + [['flowers', '花'], ['visitors', '生き物'], ['stats', 'きろく']].map((t) => '<button type="button" data-tab="' + t[0] + '" aria-pressed="' + (bookTab === t[0]) + '">' + t[1] + '</button>').join('') + '</div>' + body;
+  }
+  function flowerSheet(id) {
+    const f = FL[id], k = !!s.found[id];
+    if (!k) { openSheet('<h3>？？？ <span class="stars-t">' + stars(f.tier) + '</span></h3><p>' + esc(hintFor(f)) + '</p><div class="acts"><button type="button" data-close>とじる</button></div>'); return; }
+    openSheet('<div class="center"><svg class="big" viewBox="0 6 100 70" aria-hidden="true">' + head(f) + '</svg><h3>' + esc(f.name) + ' <span class="stars-t">' + stars(f.tier) + '</span></h3></div>' +
+      '<p>' + esc(f.desc) + '</p><ul><li>咲くまで：' + dur(f.time) + (f.night ? '（夜にしか咲かない）' : '') + '</li><li>摘むと：花びら' + fmt(f.value) + '枚</li>' +
+      (f.parents ? '<li>生まれ方：' + esc(FL[f.parents[0]].name) + ' × ' + esc(FL[f.parents[1]].name) + '</li>' : '') +
+      '<li>この花から生まれる花：' + (D.FLOWERS.filter((c) => c.parents && c.parents.includes(id)).map((c) => s.found[c.id] ? esc(c.name) : '？？？').join('、') || 'なし') + '</li></ul>' +
+      '<div class="acts"><button type="button" data-close>とじる</button></div>');
+  }
+  function visitorSheet(id) {
+    const v = VI[id], m = s.met[id] || 0;
+    openSheet('<h3>' + (m ? esc(v.name) : '？？？') + '</h3><p>' + esc(v.desc) + '</p>' + (m ? '<p>これまでに' + m + '回来てくれました。贈り物は花びら約' + fmt(E.giftOf(s, id)) + '枚。</p>' : '') +
+      '<div class="acts"><button type="button" data-close>とじる</button></div>');
+  }
+
+  // ---- おかえりなさい ----
+  function welcome(ev) {
+    const items = [];
+    if (ev.blooms) items.push('花が' + ev.blooms + '輪咲きました');
+    if (ev.gnome) items.push('小人が' + ev.gnome + '回摘んで、花びらを' + fmt(ev.petals) + '枚集めてくれました');
+    ev.newFlowers.forEach((id) => items.push('新しい花「' + FL[id].name + '」が見つかりました'));
+    if (!items.length) items.push('庭は静かに育っていました');
+    openSheet('<h3>おかえりなさい</h3><p>' + dur(ev.away) + 'ぶりの庭です。' + (ev.away > 86400 ? '（進むのは最大24時間ぶんまで）' : '') + '</p><ul>' +
+      items.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul><div class="acts"><button type="button" class="main" data-close>庭を見る</button></div>');
+  }
+
+  // ---- 画面の切り替え ----
+  let view = 'garden';
+  function showView(v) {
+    view = v;
+    ['garden', 'shop', 'book'].forEach((k) => { $('view-' + k).hidden = k !== v; });
+    document.querySelectorAll('.tabs button').forEach((b) => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (v === 'shop') renderShop(true);
+    if (v === 'book') renderBook();
+    window.scrollTo(0, 0);
+  }
+
+  function renderAll() {
+    $('petals').textContent = fmt(s.petals);
+    sky(Date.now());
+    renderGarden();
+    if (view === 'shop') renderShop();
+  }
+
+  function handleLive(ev, quiet) {
+    if (!quiet && ev.away > 120) welcome(ev);
+    else if (!quiet) ev.newFlowers.forEach(discover);
+    if (ev.gnome || ev.newFlowers.length) act();
+  }
+
+  // ---- イベント ----
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
+    if (t.classList.contains('plot')) return onPlot(+t.dataset.i, t);
+    if (t.classList.contains('visitor')) return onVisitor(t.dataset.k, t);
+    if (t.dataset.v) return showView(t.dataset.v);
+    if (t.dataset.close !== undefined) return closeSheet();
+    if (t.dataset.plant) {
+      const r = E.plant(s, +t.dataset.i, t.dataset.plant);
+      closeSheet();
+      if (!r.ok) toast(r.msg); else act();
+      return renderAll();
+    }
+    if (t.dataset.dig) { const r = E.dig(s, +t.dataset.dig); act(); closeSheet(); if (r.back) toast('種に戻しました'); return renderAll(); }
+    if (t.dataset.up) {
+      const r = E.buyUpgrade(s, t.dataset.up);
+      if (!r.ok) toast(r.msg); else { act(); toast(E.UP[t.dataset.up].name + 'を手に入れました'); }
+      return renderAll();
+    }
+    if (t.dataset.seed) { const r = E.buySeeds(s, t.dataset.seed, 1); if (!r.ok) toast(r.msg); else act(); return renderAll(); }
+    if (t.dataset.tab) { bookTab = t.dataset.tab; return renderBook(); }
+    if (t.dataset.flower) return flowerSheet(t.dataset.flower);
+    if (t.dataset.visitor) return visitorSheet(t.dataset.visitor);
+    if (t.dataset.reset !== undefined) {
+      return openSheet('<h3>はじめからやり直しますか？</h3><p>花も道具も図鑑も、すべて最初に戻ります。もとには戻せません。</p>' +
+        '<div class="acts"><button type="button" data-close>やめる</button><button type="button" class="main" data-reset-yes>やり直す</button></div>');
+    }
+    if (t.dataset.resetYes !== undefined) {
+      s = E.newGame(Date.now()); act(); saveLocal(); cloudSave(); closeSheet(); showView('garden'); renderAll(); return;
+    }
+    if (t.id === 'shovel') { shovel = !shovel; t.setAttribute('aria-pressed', String(shovel)); return renderGarden(); }
+    if (t.id === 'gnome') { s.gnomeOn = !s.gnomeOn; act(); toast(s.gnomeOn ? '小人がはたらきはじめました' : '小人はおやすみ中です（咲いた花を残しておけます）'); return renderGarden(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) closeSheet(); });
+
+  // ---- 動かす ----
+  {
+    const ev = E.tick(s, Date.now());
+    if (ev.away > 120 && !fresh) welcome(ev);
+    handleLive(ev, true);
+  }
+  renderAll();
+  setInterval(() => {
+    const ev = E.tick(s, Date.now());
+    handleLive(ev, sheetOpen && ev.away <= 120);
+    renderAll();
+    if (view === 'book' && ev.newFlowers.length) renderBook();
+  }, 1000);
+  setInterval(saveLocal, 5000);
+  setInterval(cloudSave, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { saveLocal(); cloudSave(); }
+    else { const ev = E.tick(s, Date.now()); handleLive(ev); renderAll(); }
+  });
+  window.addEventListener('pagehide', saveLocal);
+  setTimeout(cloudInit, 0);
+}
+
+</script>
+</body>
+</html>
